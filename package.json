@@ -1,0 +1,17 @@
+{
+  "name": "neo-dusk",
+  "private": true,
+  "type": "module",
+  "version": "4.1.0",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test --test-reporter=spec tools/test.mjs tools/physics.mjs tools/direction.mjs tools/motorcycle.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright": "1.64.1"
+  }
+}

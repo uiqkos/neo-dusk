@@ -1,0 +1,10 @@
+import {build} from 'esbuild';
+import {readFile, writeFile} from 'node:fs/promises';
+const source=await readFile('src/index.html','utf8');
+const css=await readFile('src/style.css','utf8');
+const license=await readFile('node_modules/three/LICENSE','utf8');
+const out=await build({loader:{'.jpg':'dataurl'},entryPoints:['src/main.js'],bundle:true,format:'iife',target:'safari16',minify:true,write:false,legalComments:'inline'});
+if(out.warnings.length)throw Error('Bundle contains warnings. Keeping the last successful release.');
+const result=source.replace('/*css*/',()=>css).replace('/*js*/',()=>out.outputFiles[0].text.replaceAll(/<\/script/gi,'<\\/script')).replace('<!--license-->',()=>'<!-- Three.js\n'+license+'-->');
+await writeFile('Neo Dusk.html',result);
+console.log('Neo Dusk.html · '+Math.round(Buffer.byteLength(result)/1024)+' KiB');
