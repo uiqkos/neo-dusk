@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neo Dusk">
 <meta name="theme-color" content="#04070b">
 <title>NEO DUSK</title>
 <style>/*css*/</style>
@@ -103,6 +107,13 @@
  <div id="dash"><div><strong id="speed">0</strong><span>км/ч</span></div><div id="tank"><div id="nitro"></div></div><small id="draft">Форсаж</small></div>
  <div id="assist"></div>
 </section>
+<div id="pads" hidden>
+ <button id="padLeft" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button>
+ <button id="padRight" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="M9.5 5l7 7-7 7"/></svg></button>
+ <button id="padBrake"><span>Тормоз</span></button>
+ <button id="padBoost"><span>Форсаж</span></button>
+ <button id="padCam" aria-label="Камера"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="13" height="10" rx="1.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg></button>
+</div>
 <div id="count" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="46"/><circle class="sweep" cx="50" cy="50" r="46" pathLength="1"/><path class="cross" d="M50 -4v14M50 90v14M-4 50h14M90 50h14"/></svg><b id="countValue"></b></div>
 <div id="toast" role="status" hidden><small id="toastKicker"></small><b id="toastTitle"></b><em id="toastSub"></em></div>
 <section id="result" class="panel" hidden>

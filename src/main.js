@@ -39,6 +39,12 @@ const newRun=(location=opt.location,mode=opt.mode)=>{
 let renderer,worldTime=0,scene='boot',previous='drive',count=0,clock0=0,acc=0,hidden=false,race=reset(),notice=0;
 let pauseFrame=false,finishAudio=0,lastThunder=-1;
 const keys=new Set();
+let touch=matchMedia('(pointer:coarse)').matches;
+function touchMode(on){
+ touch=on;document.documentElement.classList.toggle('touch',on);
+ if(renderer){renderer.mobile=on;renderer.resize()}
+ if(scene)show('pads',on&&(scene==='drive'||scene==='count'));
+}
 const diagnostic=location.search==='?test';
 const show=(id,visible)=>$(id).hidden=!visible;
 function text(id,str){let el=$(id);if(el.textContent!==String(str))el.textContent=str}
@@ -55,6 +61,8 @@ function enter(name){
  show('count',name==='count');
  show('hud',(name==='drive'||name==='count')&&!hidden);
  show('toast',false);
+ show('pads',touch&&(name==='drive'||name==='count'));
+ for(const b of $('pads').children)b.classList.remove('on');
  if(name==='prefs'||name==='pause'){
   text('heading',name==='prefs'?'Настройки':'Пауза');
   text('resumeLabel',name==='prefs'?'Назад':'Продолжить');
@@ -237,6 +245,7 @@ function configureHUD(){
  $('rank').classList.toggle('scenic',race.cruise);show('field',!race.cruise);
  show('tank',!race.cruise&&!race.solo);show('draft',!race.cruise&&!race.solo);
  show('split',false);show('streak',false);
+ $('pads').classList.toggle('cruise',race.cruise);
 }
 function stop(){
  if(scene==='drive'||scene==='count'){previous=scene;keys.clear();enter('pause')}
@@ -324,7 +333,10 @@ function browseTour(code){
 }
 function toggleMute(){opt.muted=!opt.muted;apply();if(!opt.muted)sound.unlock()}
 async function fullscreen(){
- try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else{await document.documentElement.requestFullscreen();if(touch)screen.orientation?.lock?.('landscape').catch(()=>{})}
+ }
  catch{toast('Недоступно','Полный экран')}
 }
 document.onfullscreenchange=()=>$('fullscreen').querySelector('use').setAttribute('href',document.fullscreenElement?'#collapse':'#expand');
@@ -352,11 +364,7 @@ window.addEventListener('keydown',e=>{
   if(scene==='menu'||scene==='end')start();
   else if(scene==='pause'||scene==='prefs')resume();
  }
- if(code==='KeyC'){
-  const pref=cameraPref();
-  opt[pref]=(opt[pref]+1)%cameraNames.length;apply();
-  if(scene==='drive')toast(cameraNames[opt[pref]],'Камера');
- }
+ if(code==='KeyC')nextCamera();
  if(code==='KeyH'&&(scene==='drive'||scene==='count')){
   hidden=!hidden;show('hud',!hidden);show('toast',false);
  }
@@ -366,6 +374,25 @@ window.addEventListener('keydown',e=>{
  }
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
+function nextCamera(){
+ const pref=cameraPref();
+ opt[pref]=(opt[pref]+1)%cameraNames.length;apply();
+ if(scene==='drive')toast(cameraNames[opt[pref]],'Камера');
+}
+for(const [id,code] of [['padLeft','PadLeft'],['padRight','PadRight'],['padBrake','PadBrake'],['padBoost','PadBoost']]){
+ const b=$(id),release=()=>{keys.delete(code);b.classList.remove('on')};
+ b.onpointerdown=e=>{
+  e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}
+  if(race.cruise&&scene==='drive'&&id!=='padBrake'&&id!=='padBoost'){browseTour(code==='PadLeft'?'ArrowLeft':'ArrowRight');return}
+  keys.add(code);b.classList.add('on');
+ };
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;
+ b.oncontextmenu=e=>e.preventDefault();
+}
+$('padCam').onclick=nextCamera;
+window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touch)touchMode(true)},true);
+if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)$('fullscreen').hidden=true;
+touchMode(touch);
 window.addEventListener('blur',stop);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)stop();
@@ -376,8 +403,8 @@ window.addEventListener('resize',()=>{renderer?.resize();if(renderer&&scene!=='b
 const held=(...codes)=>codes.some(code=>keys.has(code));
 function control(){
  return {
-  gas:held('KeyW','ArrowUp'),brake:held('KeyS','ArrowDown','Space'),boost:held('ShiftLeft','ShiftRight'),
-  turn:+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
+  gas:held('KeyW','ArrowUp')||touch,brake:held('KeyS','ArrowDown','Space','PadBrake'),boost:held('ShiftLeft','ShiftRight','PadBoost'),
+  turn:+held('KeyD','ArrowRight','PadRight')-held('KeyA','ArrowLeft','PadLeft')
  };
 }
 const sample=[];let lastAdjust=0;
@@ -447,6 +474,7 @@ function tick(now){update(now);requestAnimationFrame(tick)}
 async function initialize(){
  try{
   renderer=new Renderer($('view'));
+  renderer.mobile=touch;renderer.resize();
   await renderer.mat.ready;
   menu();
   renderer.render(race,0);

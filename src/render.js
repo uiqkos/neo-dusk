@@ -268,7 +268,7 @@ export class Renderer{
  resize(){
   let w=innerWidth,h=innerHeight;
   const q=this.quality;
-  const max=q==='eco'?1.04e6:q==='ultra'?4.8e6:2.55e6;
+  const max=this.mobile?(q==='eco'?.62e6:q==='ultra'?2e6:1.15e6):q==='eco'?1.04e6:q==='ultra'?4.8e6:2.55e6;
   const scale=Math.min(devicePixelRatio,Math.sqrt(max/(w*h)))*(q==='auto'?this.scale:1);
   const a=Math.round(w*scale),b=Math.round(h*scale);
   this.r.setSize(a,b,false);this.cam.aspect=w/h;

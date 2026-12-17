@@ -146,6 +146,26 @@ h2{font-size:2.5rem;line-height:1;letter-spacing:.13em;margin-bottom:1.25rem}
 #toast b{font-size:2.55rem;line-height:1;letter-spacing:.3em;margin:.5rem -.3em 0 0;padding:.12em 0 .34em;border-bottom:1px solid #f3ede185;min-width:11rem}
 #toast em{font-style:normal;font-weight:400;font-size:.98rem;letter-spacing:.07em;margin-top:.66rem}
 @keyframes card{0%{opacity:0;transform:translate(-50%,.5rem)}14%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,0)}}
+#pads{position:absolute;inset:0;pointer-events:none;--pad:clamp(64px,17vmin,116px);--edge:max(3vmin,12px);--gap:2.6vmin;--sb:max(env(safe-area-inset-bottom),var(--edge));--sl:max(env(safe-area-inset-left),var(--edge));--sr:max(env(safe-area-inset-right),var(--edge))}
+#pads button{pointer-events:all;position:absolute;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;width:var(--pad);height:var(--pad);border-radius:50%;border:1px solid #f3ede15c;background:#04070b33;color:var(--ink);display:grid;place-items:center;padding:0;transition:background .12s,border-color .12s}
+#pads button.on{background:#f3ede12e;border-color:var(--ink)}
+#pads svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #000c)}
+#pads span{font-family:var(--caps);font-weight:700;text-transform:uppercase;font-size:calc(var(--pad)*.15);letter-spacing:.2em;margin-right:-.2em;padding-top:.16em;text-shadow:0 1px 4px #000c}
+#padLeft{left:var(--sl);bottom:var(--sb)}
+#padRight{left:calc(var(--sl) + var(--pad) + var(--gap));bottom:var(--sb)}
+#padBrake{right:calc(var(--sr) + var(--pad) + var(--gap));bottom:var(--sb);width:calc(var(--pad)*.86);height:calc(var(--pad)*.86)}
+#padBoost{right:var(--sr);bottom:calc(var(--sb) + var(--pad)*.58);border-color:#ff56318c}
+#padBoost.on{background:#ff563133;border-color:var(--hot)}
+#padCam{width:2.9rem!important;height:2.9rem!important;right:max(env(safe-area-inset-right),2.3vw);top:calc(3.4vh + 3.1rem)}
+#pads.cruise :is(#padBrake,#padBoost){display:none}
+html.touch{font-size:clamp(11px,2.7vmin,16px);touch-action:manipulation;overscroll-behavior:none}
+html.touch body{-webkit-touch-callout:none}
+html.touch :is(#hints,.keymap,.orbitHint,#districts footer){display:none!important}
+html.touch #pauseGame{width:2.9rem;height:2.9rem;right:max(env(safe-area-inset-right),2.3vw)}
+html.touch #nav{bottom:calc(max(env(safe-area-inset-bottom),3vmin,12px) + clamp(64px,17vmin,116px) + 4vmin)}
+html.touch #dash{bottom:calc(max(env(safe-area-inset-bottom),3vmin,12px) + clamp(64px,17vmin,116px)*1.58 + 3vmin)}
+html.touch #assist{bottom:calc(max(env(safe-area-inset-bottom),3vmin,12px) + 1rem)}
+html.touch #place,html.touch #nav,html.touch #streak{left:max(env(safe-area-inset-left),3.7vw)}
 @media(prefers-reduced-motion:reduce){#bars:before,#bars:after,#shade{transition:none!important}#toast{animation:none}}
 @media(max-aspect-ratio:6/5){#profile{display:none}.panel{top:47%}#hints{right:1rem;overflow:hidden;white-space:nowrap}#progress{width:25%;left:30%}}
 @media(max-width:680px){:root{--inset:6vw}#hints{display:none}#options{max-width:88vw}#clock,#split{right:12vw}#progress{display:none}#stops button{min-height:3.1rem}#districts::backdrop{background:#04070bca}#districts footer{gap:1rem}#toast{top:17vh}#toast b{font-size:1.7rem;letter-spacing:.2em;margin-right:-.2em}#speed{font-size:4rem}}

@@ -8,7 +8,7 @@
 
 ## Играть
 
-Скачайте [`Neo Dusk.html`](<Neo Dusk.html>) и откройте в Chrome или Safari. Нужен WebGL 2.
+Играть в браузере: https://uiqkos.github.io/neo-dusk/. Или скачайте [`Neo Dusk.html`](<Neo Dusk.html>) и откройте в Chrome или Safari без сети. Нужен WebGL 2.
 
 | Клавиши | |
 | --- | --- |
@@ -18,6 +18,8 @@
 | C | камера |
 | H | скрыть интерфейс |
 | Esc | пауза |
+
+С телефона: откройте https://uiqkos.github.io/neo-dusk/ и держите телефон горизонтально. Газ включается сам, внизу экрана кнопки руля, тормоза и форсажа.
 
 Подробное руководство — [docs/GUIDE.md](docs/GUIDE.md).
 
