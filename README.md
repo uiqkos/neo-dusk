@@ -28,10 +28,11 @@
 ```sh
 npm install
 npm run build   # src/ → Neo Dusk.html
-npm test
+npm test        # физика, трасса, камера, мотоцикл
+npm run check   # линтер, форматирование и тесты
 ```
 
-Исходники — в `src/`, инструменты съёмки и проверок — в `tools/`, заметки по стилю и проверкам — в `docs/`.
+Исходники — в `src/` (устройство — в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)), инструменты съёмки и проверок — в `tools/`, заметки по стилю и проверкам — в `docs/`.
 
 ## Референсы
 

@@ -5,13 +5,22 @@
   "version": "4.1.0",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node --test --test-reporter=spec tools/test.mjs tools/physics.mjs tools/direction.mjs tools/motorcycle.mjs"
+    "test": "node --test --test-reporter=spec tools/test.mjs tools/physics.mjs tools/direction.mjs tools/motorcycle.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm test",
+    "smoke": "node tools/smoke.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "esbuild": "0.25.12",
-    "playwright": "1.64.1"
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "playwright": "1.64.1",
+    "prettier": "3.10.3"
   }
 }

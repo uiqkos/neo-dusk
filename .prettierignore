@@ -1,0 +1,10 @@
+node_modules/
+.backup/
+.demos/
+media/
+References/
+Neo Dusk — Материалы/
+Neo Dusk.html
+index.html
+*.md
+package-lock.json

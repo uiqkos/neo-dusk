@@ -1,20 +1,26 @@
 import {createRequire} from 'node:module';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir, writeFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {join} from 'node:path';
-const ROOT=process.env.ROOT||process.cwd();
-const require=createRequire(ROOT+'/package.json');
-const {chromium}=require('playwright');
-const {build}=require('esbuild');
-const [,,outDir,...specs]=process.argv;
-if(!outDir||!specs.length){console.error('usage: node tools/cap.mjs <outDir> <s[,key=value...]> ...  (docs/PLAYTEST.md)');process.exit(2)}
-await mkdir(outDir,{recursive:true});
-const bundle=await build({loader:{'.jpg':'dataurl'},stdin:{resolveDir:ROOT,contents:`
- import {Renderer} from './src/render.js';
- import {reset,step} from './src/race.js';
- import {SPEED_SCALE} from './src/pace.js';
- const c=document.querySelector('canvas'),v=new Renderer(c,{deepDepth:${process.env.DEPTH!=='classic'}});
+const ROOT = process.env.ROOT || process.cwd();
+const require = createRequire(ROOT + '/package.json');
+const {chromium} = require('playwright');
+const {build} = require('esbuild');
+const {sourceModules, bundleScene} = await import('./lib/source.mjs');
+const src = sourceModules(ROOT);
+const [, , outDir, ...specs] = process.argv;
+if (!outDir || !specs.length) {
+  console.error('usage: node tools/cap.mjs <outDir> <s[,key=value...]> ...  (docs/PLAYTEST.md)');
+  process.exit(2);
+}
+await mkdir(outDir, {recursive: true});
+const bundle = await bundleScene(
+  `
+ import {Renderer} from '${src.renderer}';
+ import {reset,step} from '${src.race}';
+ import {SPEED_SCALE} from '${src.pace}';
+ const c=document.querySelector('canvas'),v=new Renderer(c,{deepDepth:${process.env.DEPTH !== 'classic'}});
  window.R=v;
  let race,input={};
  v.mat.ready.then(()=>window.ready=true);
@@ -68,46 +74,101 @@ const bundle=await build({loader:{'.jpg':'dataurl'},stdin:{resolveDir:ROOT,conte
   out.sort((a,b)=>a-b);
   return {p50:out[frames>>1],p95:out[Math.floor(frames*.95)],max:out[frames-1],width:v.hdr.width,height:v.hdr.height};
  };
-`},write:false,bundle:true,format:'iife',minify:false,logLevel:'warning'});
-const browser=await chromium.launch({args:['--use-angle=metal']});
-try{
- const width=+(process.env.WIDTH||1280),height=+(process.env.HEIGHT||720);
- const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:+(process.env.DPR||1)});
- page.on('console',m=>{const t=m.text();if(m.type()==='error'||m.type()==='warning'){if(!t.includes('ReadPixels'))console.error('[page]',t.slice(0,1500))}});
- page.on('pageerror',e=>console.error('[pageerror]',String(e).slice(0,1500)));
- await page.setContent('<style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas></canvas>');
- await page.addScriptTag({content:bundle.outputFiles[0].text});
- await page.waitForFunction(()=>window.ready,undefined,{timeout:30000});
- for(const spec of specs){
-  const [s,...rest]=spec.split(',');
-  const o={s:+s,quality:process.env.QUALITY||'ultra'};
-  for(const kv of rest){const [k,val]=kv.split('=');o[k]=isNaN(+val)?val:+val}
-  const name=o.name||[s,o.bike===0?'car':'bike','c'+(o.cam??0),o.auto?'auto':'man'].join('-');
-  if(o.bike===undefined)o.bike=1;
-  await page.evaluate(o=>window.setup(o),o);
-  const warm=o.warm??90,n=o.n??1,every=o.every??30;
-  if(o.bench){
-   await page.evaluate(f=>window.advance(f),warm);
-   console.log(name,'bench',JSON.stringify(await page.evaluate(f=>window.bench(f),o.bench)));
-   continue;
+`,
+  {root: ROOT, build},
+);
+const browser = await chromium.launch({args: ['--use-angle=metal']});
+try {
+  const width = +(process.env.WIDTH || 1280),
+    height = +(process.env.HEIGHT || 720);
+  const page = await browser.newPage({viewport: {width, height}, deviceScaleFactor: +(process.env.DPR || 1)});
+  page.on('console', m => {
+    const t = m.text();
+    if (m.type() === 'error' || m.type() === 'warning') {
+      if (!t.includes('ReadPixels')) console.error('[page]', t.slice(0, 1500));
+    }
+  });
+  page.on('pageerror', e => console.error('[pageerror]', String(e).slice(0, 1500)));
+  await page.setContent(
+    '<style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas></canvas>',
+  );
+  await page.addScriptTag({content: bundle});
+  await page.waitForFunction(() => window.ready, undefined, {timeout: 30000});
+  for (const spec of specs) {
+    const [s, ...rest] = spec.split(',');
+    const o = {s: +s, quality: process.env.QUALITY || 'ultra'};
+    for (const kv of rest) {
+      const [k, val] = kv.split('=');
+      o[k] = isNaN(+val) ? val : +val;
+    }
+    const name =
+      o.name || [s, o.bike === 0 ? 'car' : 'bike', 'c' + (o.cam ?? 0), o.auto ? 'auto' : 'man'].join('-');
+    if (o.bike === undefined) o.bike = 1;
+    await page.evaluate(o => window.setup(o), o);
+    const warm = o.warm ?? 90,
+      n = o.n ?? 1,
+      every = o.every ?? 30;
+    if (o.bench) {
+      await page.evaluate(f => window.advance(f), warm);
+      console.log(name, 'bench', JSON.stringify(await page.evaluate(f => window.bench(f), o.bench)));
+      continue;
+    }
+    if (o.perf) {
+      await page.evaluate(f => window.advance(f), warm);
+      console.log(name, 'perf', JSON.stringify(await page.evaluate(f => window.timing(f), o.perf)));
+      continue;
+    }
+    let proc = null;
+    if (process.env.VIDEO) {
+      proc = spawn(
+        'ffmpeg',
+        [
+          '-hide_banner',
+          '-loglevel',
+          'error',
+          '-f',
+          'image2pipe',
+          '-framerate',
+          '60',
+          '-vcodec',
+          'mjpeg',
+          '-i',
+          '-',
+          '-pix_fmt',
+          'yuv420p',
+          '-c:v',
+          'libx264',
+          '-preset',
+          'veryfast',
+          '-crf',
+          '18',
+          '-y',
+          join(outDir, name + '.mp4'),
+        ],
+        {stdio: ['pipe', 'ignore', 'inherit']},
+      );
+    }
+    let info = await page.evaluate(f => window.advance(f), warm);
+    for (let i = 0; i < n; i++) {
+      if (i) info = await page.evaluate(f => window.advance(f), proc ? 1 : every);
+      const bytes = Buffer.from(info.img, 'base64');
+      if (proc) {
+        if (!proc.stdin.write(bytes)) await once(proc.stdin, 'drain');
+      } else
+        await writeFile(join(outDir, name + (n > 1 ? '-' + String(i).padStart(2, '0') : '') + '.jpg'), bytes);
+    }
+    if (proc) {
+      proc.stdin.end();
+      await once(proc, 'close');
+    }
+    console.log(
+      name,
+      's=' + info.s.toFixed(0),
+      'v=' + (info.speed * 3.6).toFixed(0) + 'km/h',
+      'calls=' + info.calls,
+      'tris=' + info.tris,
+    );
   }
-  if(o.perf){
-   await page.evaluate(f=>window.advance(f),warm);
-   console.log(name,'perf',JSON.stringify(await page.evaluate(f=>window.timing(f),o.perf)));
-   continue;
-  }
-  let proc=null;
-  if(process.env.VIDEO){
-   proc=spawn('ffmpeg',['-hide_banner','-loglevel','error','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','veryfast','-crf','18','-y',join(outDir,name+'.mp4')],{stdio:['pipe','ignore','inherit']});
-  }
-  let info=await page.evaluate(f=>window.advance(f),warm);
-  for(let i=0;i<n;i++){
-   if(i)info=await page.evaluate(f=>window.advance(f),proc?1:every);
-   const bytes=Buffer.from(info.img,'base64');
-   if(proc){if(!proc.stdin.write(bytes))await once(proc.stdin,'drain')}
-   else await writeFile(join(outDir,name+(n>1?'-'+String(i).padStart(2,'0'):'')+'.jpg'),bytes);
-  }
-  if(proc){proc.stdin.end();await once(proc,'close')}
-  console.log(name,'s='+info.s.toFixed(0),'v='+(info.speed*3.6).toFixed(0)+'km/h','calls='+info.calls,'tris='+info.tris);
- }
-}finally{await browser.close()}
+} finally {
+  await browser.close();
+}

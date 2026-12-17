@@ -1,11 +1,12 @@
 // Follow fixed patches on the original billboard meshes while the active camera
 // advances at 468 km/h. Fail if a substantial part of a sign switches in one frame.
-import {chromium,webkit} from 'playwright';
-import {build} from 'esbuild';
+import {chromium, webkit} from 'playwright';
+import {bundleScene, sourceModules} from './lib/source.mjs';
 import assert from 'node:assert/strict';
-const bundle=await build({loader:{'.jpg':'dataurl'},stdin:{resolveDir:process.cwd(),contents:`
- import {Renderer} from './src/render.js';
- import {reset} from './src/race.js';
+const src = sourceModules();
+const bundle = await bundleScene(`
+ import {Renderer} from '${src.renderer}';
+ import {reset} from '${src.race}';
  import {Vector3} from 'three';
  const c=document.querySelector('canvas'),v=new Renderer(c);
  const W=c.width,H=c.height;
@@ -62,22 +63,45 @@ const bundle=await build({loader:{'.jpg':'dataurl'},stdin:{resolveDir:process.cw
   }
   return screens.map(({peak,tracked})=>({tracked,peak:Math.round(peak*100)/100}));
  };
-`},write:false,bundle:true,format:'iife',minify:true});
-for(const engine of [chromium,webkit]){
- const browser=await engine.launch({args:engine===chromium?['--use-angle=metal']:[]});
- try{
-  const page=await browser.newPage({viewport:{width:960,height:540}});
-  const errors=[];
-  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-600))});
-  page.on('pageerror',e=>errors.push(e.message));
-  await page.setContent('<style>body{margin:0}</style><canvas></canvas>');
-  await page.addScriptTag({content:bundle.outputFiles[0].text});
-  await page.waitForFunction(()=>window.ready);
-  for(const test of [[15600,15410,[[16,1],[16,4],[9,0],[9,3]]],[38400,38296,[[16,0],[16,1]]]]){
-   const data=await page.evaluate(a=>window.drive(...a),test);
-   console.log(engine.name(),test[0],JSON.stringify(data));
-   assert(data.every(a=>a.tracked>35&&a.peak<32));
+`);
+for (const engine of [chromium, webkit]) {
+  const browser = await engine.launch({args: engine === chromium ? ['--use-angle=metal'] : []});
+  try {
+    const page = await browser.newPage({viewport: {width: 960, height: 540}});
+    const errors = [];
+    page.on('console', m => {
+      if (m.type() === 'error') errors.push(m.text().slice(-600));
+    });
+    page.on('pageerror', e => errors.push(e.message));
+    await page.setContent('<style>body{margin:0}</style><canvas></canvas>');
+    await page.addScriptTag({content: bundle});
+    await page.waitForFunction(() => window.ready);
+    for (const test of [
+      [
+        15600,
+        15410,
+        [
+          [16, 1],
+          [16, 4],
+          [9, 0],
+          [9, 3],
+        ],
+      ],
+      [
+        38400,
+        38296,
+        [
+          [16, 0],
+          [16, 1],
+        ],
+      ],
+    ]) {
+      const data = await page.evaluate(a => window.drive(...a), test);
+      console.log(engine.name(), test[0], JSON.stringify(data));
+      assert(data.every(a => a.tracked > 35 && a.peak < 32));
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
   }
-  assert.deepEqual(errors,[]);
- }finally{await browser.close()}
 }
